@@ -2032,8 +2032,7 @@ vessel_info = {
     "displacement": displacement, "gt": gross_tonnage,
     "propulsion": propulsion, "operating_area": operating_area
 }
-used_sources = sorted(df_all["source"].unique().tolist()) + ["UKMTO / MSCIO", "IHS Sea-Web"]
-
+used_sources = sorted(df_all["source"].dropna().astype(str).unique().tolist()) + ["UKMTO / MSCIO", "IHS Sea-Web"]
 col_pdf, col_xls = st.columns(2)
 with col_pdf:
     pdf_buf = generate_detailed_pdf_report(vessel_info, hydro_stats, reg_df, matched, selected_solutions_data, stab_impact, gz_res, fsa_res, class_advice, hazard_alert, used_sources, lang_code)
