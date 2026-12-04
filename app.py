@@ -1508,7 +1508,20 @@ if uploaded_file is not None:
     except Exception as e:
         st.sidebar.error(f"Error: {e}")
 
-df_all = pd.concat(df_list, ignore_index=True).drop_duplicates(subset=["vessel_name", "incident_type"])
+df_all = pd.concat(df_list, ignore_index=True)
+if "case_id" in df_all.columns:
+    df_all["incident_id"] = df_all["incident_id"].fillna(df_all["case_id"])
+if "agency" in df_all.columns:
+    df_all["source"] = df_all["source"].fillna(df_all["agency"])
+if "sea_area" in df_all.columns:
+    df_all["operating_area"] = df_all["operating_area"].fillna(df_all["sea_area"])
+df_all["vessel_name"] = df_all["vessel_name"].fillna(df_all["vessel_category"] + " (" + df_all["incident_id"].astype(str) + ")")
+df_all["incident_id"] = df_all["incident_id"].fillna("ADV-001").astype(str)
+df_all["source"] = df_all["source"].fillna("IMO / EMSA").astype(str)
+df_all["severity"] = df_all["severity"].fillna("Yüksek").astype(str)
+df_all["critical_zone"] = df_all["critical_zone"].fillna("Makine & Yakıt Sistemi").astype(str)
+df_all["loa"] = df_all["loa"].fillna(45.0)
+df_all = df_all.drop_duplicates(subset=["vessel_name", "incident_type"])
 solutions_catalog = get_solutions_catalog()
 
 with top_left:
