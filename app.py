@@ -30,7 +30,17 @@ from eng_modules import (
     smart_match_design_notes,
     parse_dxf_to_3d_plotly
 )
-
+from eng_advanced import (
+    EXTRA_RSS_FEEDS,
+    get_expanded_casualty_records,
+    compute_imo_weather_criterion,
+    simulate_alternative_fuel_dispersion,
+    compute_fire_load_and_evacuation,
+    get_class_society_rules,
+    compute_custom_fsa_analysis,
+    generate_equipped_midship_dxf,
+    build_engineering_approval_pdf
+)
 LIVE_DATA_FILE = "live_accidents.json"
 COPYRIGHT_OWNER = "Hümeyra Naz Tanlık"
 
