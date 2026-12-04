@@ -22,7 +22,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment
 
-# Özel Mühendislik Hesap Motoru (eng_modules.py)
+# Özel Mühendislik Hesap Motorları (eng_modules.py & eng_advanced.py)
 from eng_modules import (
     compute_gz_curve_and_is_code,
     simulate_compartment_flooding,
@@ -41,6 +41,7 @@ from eng_advanced import (
     generate_equipped_midship_dxf,
     build_engineering_approval_pdf
 )
+
 LIVE_DATA_FILE = "live_accidents.json"
 COPYRIGHT_OWNER = "Hümeyra Naz Tanlık"
 
@@ -169,7 +170,7 @@ EN_DICT = {
     "Lütfen 'Hazırlayan Mühendis / Kurum' alanını doldurun.": "Please enter the 'Author / Engineer Name' field.",
     "Kullanıcı tarafından eklenen mühendislik çizimi.": "User-contributed engineering drawing.",
     "başarıyla CAD kütüphanesine eklendi!": "successfully added to the CAD library!",
-    "6. Detaylı Mühendislik Rapor Çıktıları (PDF & Excel)": "6. Detailed Engineering Report Exports (PDF & Excel)",
+    "7. Detaylı Mühendislik Rapor Çıktıları (PDF & Excel)": "7. Detailed Engineering Report Exports (PDF & Excel)",
     "📄 Detaylı Mühendislik & Hidrostatik Raporunu İndir (PDF)": "📄 Download Detailed Engineering & Hydrostatic Report (PDF)",
     "📊 FMEA, Mevzuat ve Kaza Veri Tablosunu İndir (Excel)": "📊 Download FMEA, Statutory & Casualty Workbook (Excel)",
     # 3D ve Grafik Terimleri
@@ -571,7 +572,7 @@ def sync_live_casualty_databases():
         ("Maritime Executive", "https://www.maritime-executive.com/rss"),
         ("IMO GISIS / EMSA", "https://news.google.com/rss/search?q=" + urllib.parse.quote("IMO GISIS OR EMSA EMCIP marine casualty report") + "&hl=en-US&gl=US&ceid=US:en"),
         ("US NTSB / USCG", "https://news.google.com/rss/search?q=" + urllib.parse.quote("NTSB marine accident report OR USCG casualty") + "&hl=en-US&gl=US&ceid=US:en")
-    ]
+    ] + EXTRA_RSS_FEEDS
     keywords = ["fire", "collision", "grounding", "sinking", "explosion", "engine", "yacht", "tanker", "casualty", "attack", "blackout", "capsize", "maib", "ntsb", "vessel", "ship"]
     records = []
     seen_titles = set()
@@ -1479,14 +1480,17 @@ with st.sidebar:
         "- **EMSA EMCIP:** European Marine Casualty Information Platform\n"
         "- **UK MAIB:** Marine Accident Investigation Branch\n"
         "- **US NTSB / USCG:** Marine Accident Reports & MISLE\n"
-        "- **gCaptain / Maritime Executive:** Global Casualty Feeds\n"
+        "- **Safety4Sea / USCG:** Alternative Fuel & Global Casualty Feeds\n"
         "- **UKMTO / MSCIO:** Maritime Security & Conflict Advisories"
     )
 
     st.markdown("---")
     st.caption(copyright_str)
 
-df_list = [pd.DataFrame(get_base_database())]
+df_list = [
+    pd.DataFrame(get_base_database()),
+    get_expanded_casualty_records(lang_code)
+]
 
 if use_live_rss:
     with st.spinner(t("UK MAIB, IMO GISIS, EMSA EMCIP ve NTSB kaynaklarından güncel kaza kayıtları çekiliyor...", lang_code)):
@@ -1518,10 +1522,10 @@ with top_left:
 with st.expander(t("ℹ️ Proje Hakkında, Teknik Metodoloji & Geliştirme Yol Haritası", lang_code)):
     if lang_code == "TR":
         st.write("Safety-by-Design, gemi ve yat inşasında ön dizayn (preliminary design) aşamasındaki mühendislik kararlarını uluslararası deniz kazası verileri, klas kuralları ve hidrostatik/intakt/hasarlı stabilite hesaplarıyla birleştiren Python ve Streamlit tabanlı bir karar destek platformudur.")
-        st.write("Sistem; temel tekne boyutlarından Blok Katsayısı (CB), narinlik oranları (L/B, B/T), 0°–70° GZ doğrultucu moment eğrisi (IMO 2008 IS Code Simpson alan kontrolü) ve kompartıman su alma (kayıp sephiye) analizlerini yürütür. Dinamik FMEA modülü ile seçilen güvenlik önlemlerinin ek ağırlığı, net ΔGMT değişimi, IMO FSA CAPEX/OPEX/GCAF maliyet-fayda endeksi ve AutoCAD .dxf 3D endaze önizlemesi tek bir mühendislik iş akışında sunulur.")
+        st.write("Sistem; temel tekne boyutlarından Blok Katsayısı (CB), narinlik oranları (L/B, B/T), 0°–70° GZ doğrultucu moment eğrisi (IMO 2008 IS Code Simpson alan kontrolü), Weather Criterion (b/a >= 1), alternatif yakıt gaz yayılımı, SOLAS II-2 yangın yükü ve AutoCAD .dxf blok ihracını tek bir mühendislik iş akışında sunar.")
     else:
-        st.write("Safety-by-Design is a Python and Streamlit-based naval architecture decision-support platform integrating preliminary ship/yacht design parameters with marine casualty forensics, classification society rules, intact (GZ curve / IMO 2008 IS Code), and damaged stability (lost buoyancy flooding) calculations.")
-        st.write("For user-selected FMEA mitigations, the engineering engine evaluates net transverse metacentric height shift (ΔGMT), IMO Formal Safety Assessment (FSA) CAPEX/OPEX/GCAF cost-effectiveness, NLP-based design brief matching, and live AutoCAD .dxf 3D section visualization within a unified workflow.")
+        st.write("Safety-by-Design is a Python and Streamlit-based naval architecture decision-support platform integrating preliminary ship/yacht design parameters with marine casualty forensics, classification society rules, intact (GZ curve / IMO 2008 IS Code / Weather Criterion), and damaged stability calculations.")
+        st.write("For user-selected FMEA mitigations, the engineering engine evaluates net transverse metacentric height shift (ΔGMT), IMO Formal Safety Assessment (FSA) CAPEX/OPEX/GCAF cost-effectiveness, alternative fuel dispersion, SOLAS II-2 fire load, and live AutoCAD .dxf export within a unified workflow.")
 
 presets = get_preset_scenarios()
 preset_keys_tr = list(presets.keys())
@@ -1928,8 +1932,99 @@ with tab_cad_upload:
 
 st.write("---")
 
-# 6. DETAYLI MÜHENDİSLİK RAPOR ÇIKTILARI
-st.subheader(t("6. Detaylı Mühendislik Rapor Çıktıları (PDF & Excel)", lang_code))
+# 6. İLERİ KLAS ONAYI, ALTERNATİF YAKITLAR, YANGIN YÜKÜ & DXF/PDF MERKEZİ
+st.subheader("6. İleri Klas Onayı, Alternatif Yakıtlar, Yangın Yükü & DXF/PDF Merkezi" if lang_code == "TR" else "6. Advanced Class Approval, Alternative Fuels, Fire Load & DXF/PDF Hub")
+
+adv_tabs = st.tabs([
+    "🌬️ IMO Weather Criterion (b/a >= 1)",
+    "⚗️ Alternatif Yakıt & Gaz Yayılımı" if lang_code == "TR" else "⚗️ Alternative Fuel & Gas Dispersion",
+    "🔥 SOLAS II-2 Yangın Yükü & ASET/RSET" if lang_code == "TR" else "🔥 SOLAS II-2 Fire Load & ASET/RSET",
+    "🏛️ Klas Kuralları & Ön-Onay PDF" if lang_code == "TR" else "🏛️ Class Rules & Pre-Approval PDF",
+    "📐 Özel Maliyet FSA & 2D DXF Export" if lang_code == "TR" else "📐 Custom Cost FSA & 2D DXF Export"
+])
+
+with adv_tabs[0]:
+    wc1, wc2 = st.columns([1, 2])
+    with wc1:
+        wind_area = st.number_input("Yanal Rüzgar Alanı Aw [m²]" if lang_code == "TR" else "Lateral Wind Area Aw [m²]", value=float(round(loa * draft * 1.45, 1)), step=5.0)
+        wind_z = st.number_input("Rüzgar Kolu Z [m]" if lang_code == "TR" else "Wind Lever Z [m]", value=float(round(draft * 1.85, 2)), step=0.1)
+        wc_res = compute_imo_weather_criterion(loa, beam, draft, displacement, gz_res["gm1"], wind_area, wind_z, lang_code)
+        st.metric("Enerji Oranı (b / a)", f"{wc_res['energy_ratio']:.2f}", "UYGUN (>= 1.0)" if wc_res["passed"] else "KRİTİK (< 1.0)")
+        st.metric("Statik Rüzgar Yatma Açısı (φ0)", f"{wc_res['phi0_deg']:.1f}°", "Sınır <= 16.0°")
+    with wc2:
+        st.plotly_chart(wc_res["fig"], use_container_width=True)
+
+with adv_tabs[1]:
+    af1, af2, af3 = st.columns(3)
+    with af1:
+        af_fuel = st.selectbox("Yakıt / Enerji Tipi" if lang_code == "TR" else "Fuel / Energy System", ["Metanol (Methanol - CH3OH)", "Amonyak (Ammonia - NH3)", "LNG (Metan - CH4)", "Lityum-İyon Batarya (HF / CO Off-Gas)"])
+    with af2:
+        af_vol = st.number_input("Mahal Hacmi [m³]" if lang_code == "TR" else "Compartment Volume [m³]", value=120.0, step=10.0)
+        af_leak = st.number_input("Sızıntı Debisi [kg/s]" if lang_code == "TR" else "Leak Rate [kg/s]", value=0.04, step=0.01, format="%.2f")
+    with af3:
+        af_ach = st.slider("Mekanik Havalandırma [ACH]" if lang_code == "TR" else "Mechanical Ventilation [ACH]", 10, 60, 35)
+    af_res = simulate_alternative_fuel_dispersion(af_fuel, af_vol, af_leak, af_ach, lang_code)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("LEL Oranı (%)" if lang_code == "TR" else "LEL Ratio (%)", f"%{af_res['lel_ratio_pct']:.1f}", "Güvenli (< %25)" if af_res["is_compliant"] else "Patlama Riski!")
+    m2.metric("Tehlikeli Bölge Yarıçapı" if lang_code == "TR" else "Hazardous Zone Radius", f"{af_res['hazard_radius_m']} m")
+    m3.metric("Mevcut / Gerekli Debi" if lang_code == "TR" else "Actual / Required Flow", f"{af_res['actual_flow_m3_h']:.0f} / {af_res['req_flow_m3_h']:.0f} m³/h")
+
+with adv_tabs[2]:
+    fl1, fl2, fl3 = st.columns(3)
+    with fl1:
+        fl_space = st.selectbox("Mahal Tipi" if lang_code == "TR" else "Space Type", ["Makine Dairesi (Engine Room)", "Batarya / Hibrit Güç Odası (Battery Room)", "Yaşam Mahalli / Salon (Accommodation)", "Yakıt Hazırlık Odası (Fuel Prep Room)"])
+    with fl2:
+        fl_area = st.number_input("Mahal Alanı [m²]" if lang_code == "TR" else "Compartment Area [m²]", value=45.0, step=5.0)
+        fl_crew = st.number_input("Mahaldeki Personel Sayısı" if lang_code == "TR" else "Crew Count in Space", value=4, step=1)
+    with fl3:
+        fl_trunk = st.checkbox("A-60 Dikey Kaçış Bacası Var" if lang_code == "TR" else "A-60 Escape Trunk Installed", value=True)
+        fl_mist = st.checkbox("Water Mist Söndürme Var" if lang_code == "TR" else "Water Mist System Installed", value=True)
+    fl_res = compute_fire_load_and_evacuation(fl_space, fl_area, fl_crew, fl_trunk, fl_mist, lang_code)
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Yangın Yükü Yoğunluğu" if lang_code == "TR" else "Fire Load Density", f"{fl_res['fire_load_mj_m2']} MJ/m²", f"Toplam {fl_res['total_fire_load_gj']:.1f} GJ")
+    k2.metric("ASET vs RSET Süresi" if lang_code == "TR" else "ASET vs RSET Time", f"{fl_res['aset_s']}s / {fl_res['rset_s']}s")
+    k3.metric("Tahliye Güvenlik Marjı" if lang_code == "TR" else "Evacuation Safety Margin", f"+{fl_res['safety_margin_s']} sn", "UYGUN" if fl_res["is_safe"] else "YETERSİZ")
+
+with adv_tabs[3]:
+    rules_df = get_class_society_rules(selected_class, propulsion, active_visual_tags, lang_code)
+    st.dataframe(rules_df, use_container_width=True, hide_index=True)
+    class_pdf_bytes = build_engineering_approval_pdf(
+        vessel_name, vessel_category, selected_class, propulsion,
+        loa, beam, draft, displacement,
+        gz_res, wc_res, fsa_res, rules_df
+    )
+    if class_pdf_bytes:
+        st.download_button(
+            label="📄 Kurumsal Klas Ön-Onay & Stabilite Sertifika Raporunu İndir (PDF)" if lang_code == "TR" else "📄 Download Class Pre-Approval & Stability Report (PDF)",
+            data=class_pdf_bytes,
+            file_name=f"Class_PreApproval_{clean_tr(vessel_name).replace(' ', '_')}.pdf",
+            mime="application/pdf"
+        )
+
+with adv_tabs[4]:
+    c1, c2 = st.columns(2)
+    with c1:
+        labor_mult = st.slider("Tersane İşçilik & Ekipman Maliyet Çarpanı" if lang_code == "TR" else "Shipyard Labor & Outfitting Multiplier", 0.6, 2.0, 1.0, 0.05)
+        mgo_price = st.number_input("Güncel MGO Yakıt Fiyatı [USD / Ton]" if lang_code == "TR" else "Current MGO Fuel Price [USD / Ton]", value=820.0, step=10.0)
+        custom_fsa = compute_custom_fsa_analysis(displacement, selected_solutions_data, labor_mult, mgo_price, lang_code)
+        st.metric("Özelleştirilmiş CAPEX" if lang_code == "TR" else "Custom CAPEX", f"${custom_fsa['total_capex']:,.0f}")
+        st.metric("Özelleştirilmiş Yıllık OPEX" if lang_code == "TR" else "Custom Annual OPEX", f"${custom_fsa['total_annual_opex']:,.0f} / {'yıl' if lang_code == 'TR' else 'yr'}")
+        st.metric("Güncel IMO FSA GCAF", f"${custom_fsa['gcaf_musd']:.2f} M")
+    with c2:
+        st.info("Seçilen FMEA emniyet donanımlarını (A-60 Kaçış Bacası, Çift Cidarlı Yakıt Borusu, Batarya Odası) gemi en kesitine blok olarak yerleştirip gerçek AutoCAD .DXF dosyası olarak indirebilirsiniz." if lang_code == "TR" else "Export a real AutoCAD .DXF midship section drawing automatically populated with your selected FMEA safety retrofits.")
+        dxf_out = generate_equipped_midship_dxf(beam, depth_est, draft, active_visual_tags)
+        if dxf_out:
+            st.download_button(
+                label="📐 FMEA Donanımlı En Kesit Çizimini İndir (.DXF)" if lang_code == "TR" else "📐 Download FMEA-Equipped Midship Section (.DXF)",
+                data=dxf_out,
+                file_name=f"Midship_Safety_Layout_{clean_tr(vessel_name).replace(' ', '_')}.dxf",
+                mime="application/dxf"
+            )
+
+st.write("---")
+
+# 7. DETAYLI MÜHENDİSLİK RAPOR ÇIKTILARI
+st.subheader(t("7. Detaylı Mühendislik Rapor Çıktıları (PDF & Excel)", lang_code))
 vessel_info = {
     "name": vessel_name, "category": vessel_category,
     "class_society": selected_class,
