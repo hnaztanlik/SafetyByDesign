@@ -7,5 +7,4 @@ pydeck
 plotly
 reportlab
 openpyxl
-deep-translator
 ezdxf
