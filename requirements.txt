@@ -1,10 +1,11 @@
 streamlit
 pandas
 numpy
-reportlab
-openpyxl
 matplotlib
 feedparser
-beautifulsoup4
 pydeck
 plotly
+reportlab
+openpyxl
+deep-translator
+ezdxf
